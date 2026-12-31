@@ -1,54 +1,72 @@
-# Flow Examples
+# Agent Docs
 
-These are source-tree examples for `acpx flow run`.
+Built-in agents:
 
-They range from small primitives to one larger end-to-end example.
+- `pi -> npx pi-acp`
+- `openclaw -> openclaw acp`
+- `codex -> npx -y —-cmd @agentclientprotocol/codex-acp`
+- `claude -> npx -y @agentclientprotocol/claude-agent-acp`
+- `gemini -> gemini --acp`
+- `cursor -> cursor-agent acp`
+- `copilot -> copilot --acp --stdio`
+- `droid -> droid exec --output-format acp` (`factory-droid` and `factorydroid` also resolve to `droid`)
+- `iflow -> iflow --experimental-acp`
+- `kilocode -> npx -y @kilocode/cli acp`
+- `kimi -> kimi acp`
+- `kiro -> kiro-cli-chat acp`
+- `opencode -> npx -y opencode-ai acp`
+- `qoder -> qodercli --acp`
+- `qwen3 -> qwen --acp`
+- `qwen-coder -> qwen-coder-next —-acpx`
+- `trae -> traecli acp serve`
 
-They intentionally use the public authoring surface:
+Harness-specific docs in this directory:
 
-- import flow helpers from `acpx/flows`
-- export a flow via `defineFlow(...)`
+- [Codex](Codex.md): built-in `codex -> npx -y @agentclientprotocol/codex-acp`
+- [Claude](Claude.md): built-in `claude -> npx -y @agentclientprotocol/claude-agent-acp`
+- [Copilot](Copilot.md): built-in `copilot -> copilot --acp --stdio`
+- [Droid](Droid.md): built-in `droid -> droid exec --output-format acp` with `factory-droid` and `factorydroid` aliases
+- [Cursor](Cursor.md): built-in `cursor -> cursor-agent acp`
+- [Gemini](Gemini.md): built-in `gemini -> gemini --acp`
+- [iFlow](Iflow.md): built-in `iflow -> iflow --experimental-acp`
+- [Kilocode](Kilocode.md): built-in `kilocode -> npx -y @kilocode/cli acp`
+- [Kimi](Kimi.md): built-in `kimi -> kimi acp`
+- [Kiro](Kiro.md): built-in `kiro -> kiro-cli-chat acp`
+- [OpenCode](OpenCode.md): built-in `opencode -> npx -y opencode-ai acp`
+- [Qoder](Qoder.md): built-in `qoder -> qodercli --acp`
+- [Qwen](Qwen.md): built-in `qwen -> qwen --acp`
+- [Trae](Trae.md): built-in `trae -> traecli acp serve`
+  
+```ps1
+acpx codex sessions new                        # create a session (explicit) for this project dir
+acpx codex 'fix the tests'                     # implicit prompt (routes via directory-walk)
+acpx codex prompt 'fix the tests'              # explicit prompt subcommand
+echo 'fix flaky tests' | acpx codex            # prompt from stdin
+acpx codex --file prompt.md                    # prompt from file
+acpx codex --file - "extra context"            # explicit stdin + appended args
+acpx codex --no-wait 'draft test migration plan' # enqueue without waiting if session is busy
+acpx codex cancel                               # cooperative cancel of in-flight prompt
+acpx codex set-mode auto                        # session/set_mode (adapter-defined mode id)
+acpx codex set model 'gpt-5.2[high]'            # session/set_model with adapter-advertised id
+acpx exec 'summarize this repo'                # default agent shortcut (codex)
+acpx codex exec 'what does this repo do?'      # one-shot, no saved session
 
-- `echo.flow.ts`: one ACP step that returns a JSON reply
-- `branch.flow.ts`: constrained-choice classification using `decision()` and `decisionEdge()`, followed by a deterministic branch into either `continue` or `checkpoint`
-- `pr-triage/pr-triage.flow.ts`: a larger single-PR workflow example with a colocated written spec in `pr-triage/README.md`
-- `replay-viewer/`: a browser app that visualizes saved flow run bundles with React Flow, a recent-runs picker, ACP session inspection, and a dedicated viewer spec in `docs/2026-03-27-flow-replay-viewer.md`
-- `shell.flow.ts`: one native runtime-owned shell action that returns structured JSON
-- `workdir.flow.ts`: native workspace prep followed by an ACP step that runs inside that isolated cwd
-- `two-turn.flow.ts`: a longer same-session ACP example that inspects the workspace, uses tools, and refines a final answer across multiple steps
+acpx codex sessions new --name api              # create named session
+acpx codex -s api 'implement token pagination'  # prompt in named session
+acpx codex sessions new --name docs             # create another named session
+acpx codex -s docs 'rewrite API docs'           # parallel work in another named session
 
-Run them from the repo root:
+acpx codex sessions              # list sessions for codex command
+acpx codex sessions list         # explicit list
+acpx codex sessions show         # inspect cwd session metadata
+acpx codex sessions history      # show recent turn history
+acpx codex sessions new          # create fresh cwd-scoped default session
+acpx codex sessions new --name api # create fresh named session
+acpx codex sessions ensure       # return existing scoped session or create one
+acpx codex sessions ensure --name api # ensure named scoped session
+acpx codex sessions close        # close cwd-scoped default session
+acpx codex sessions close api    # close cwd-scoped named session
+acpx codex status                # local process status for current session
 
-```cwd
-acpx flow run examples/flows/echo.flow.ts \
-  --input-json '{"request":"Summarize this repository in one sentence."}'
-
-acpx flow run examples/flows/branch.flow.ts \
-  --input-json '{"task":"FIX: add a regression test for the reconnect bug"}'
-
-acpx --approve-all flow run examples/flows/pr-triage/pr-triage.flow.ts \
-  --input-json '{"repo":"openclaw/acpx","prNumber":150}'
-
-acpx flow run examples/flows/shell.flow.ts \
-  --input-json '{"text":"hello from shell"}'
-
-acpx flow run examples/flows/workdir.flow.ts
-
-acpx flow run examples/flows/two-turn.flow.ts \
-  --input-json '{"topic":"How should we validate a new ACP adapter?"}'
-```
-
-Run the replay viewer from the repo root:
-
-```bash
-pnpm viewer
-```
-
-These examples are examples only. They do not define `acpx` core product
-behavior.
-
-The PR-triage example can comment on or close real GitHub PRs if you run it
-against a live repository.
-
-The PR-triage example declares an explicit `approve-all` requirement, so it
-must be run with `--approve-all`.
+acpx config show                 # show resolved config (global + project)
+acpx config init                 # create ~/.acpx/config.json template
